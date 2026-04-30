@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HUM THAT BEAT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0118;
+    --bg-2: #1a0530;
+    --pink: #ff006e;
+    --cyan: #3ee5fc;
+    --lime: #c1ff00;
+    --orange: #ff8c00;
+    --cream: #fff4e0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Space Mono', monospace;
+    overflow: hidden;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255, 0, 110, 0.15), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(62, 229, 252, 0.15), transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(193, 255, 0, 0.05), transparent 50%),
+      var(--bg);
+    position: relative;
+  }
+
+  /* Grain overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    z-index: 1000;
+  }
+
+  /* Scanlines */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 3px,
+      rgba(255, 255, 255, 0.015) 3px,
+      rgba(255, 255, 255, 0.015) 4px
+    );
+    z-index: 999;
+  }
+
+  .app {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-family: 'Bungee', sans-serif;
+    font-size: clamp(42px, 8vw, 86px);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, var(--pink), var(--orange), var(--lime), var(--cyan));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 40px rgba(255, 0, 110, 0.3);
+    animation: shimmer 4s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .tagline {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4em;
+    margin-top: 8px;
+    color: var(--cyan);
+    opacity: 0.8;
+  }
+
+  .stage {
+    width: min(640px, 95vw);
+    aspect-ratio: 16 / 10;
+    background:
+      linear-gradient(135deg, rgba(255, 0, 110, 0.08), rgba(62, 229, 252, 0.08)),
+      var(--bg-2);
+    border: 3px solid var(--cream);
+    border-radius: 24px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    box-shadow:
+      0 0 0 6px var(--bg),
+      0 0 0 9px var(--pink),
+      0 20px 60px rgba(255, 0, 110, 0.3),
+      inset 0 0 80px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+  }
+
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 20px, rgba(255, 255, 255, 0.02) 20px 21px);
+    pointer-events: none;
+  }
+
+  /* SCREEN: states */
+  .screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; gap: 18px; position: relative; z-index: 2; }
+  .screen.active { display: flex; animation: fadeIn 0.4s ease-out; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .screen-title {
+    font-family: 'Bungee', sans-serif;
+    font-size: clamp(22px, 4vw, 34px);
+    color: var(--cream);
+    line-height: 1;
+  }
+
+  .screen-sub {
+    font-size: 14px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-top: 4px;
+  }
+
+  /* BIG BUTTON */
+  .big-btn {
+    font-family: 'Bungee', sans-serif;
+    font-size: clamp(20px, 3.5vw, 30px);
+    background: var(--pink);
+    color: var(--cream);
+    border: 4px solid var(--cream);
+    padding: 18px 38px;
+    border-radius: 16px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    box-shadow:
+      6px 6px 0 var(--cyan),
+      6px 6px 0 4px var(--cream);
+    transition: all 0.1s ease;
+    text-transform: uppercase;
+  }
+
+  .big-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow:
+      8px 8px 0 var(--cyan),
+      8px 8px 0 4px var(--cream);
+  }
+
+  .big-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow:
+      2px 2px 0 var(--cyan),
+      2px 2px 0 4px var(--cream);
+  }
+
+  .big-btn.secondary {
+    background: var(--bg-2);
+    box-shadow:
+      6px 6px 0 var(--lime),
+      6px 6px 0 4px var(--cream);
+  }
+  .big-btn.secondary:hover {
+    box-shadow:
+      8px 8px 0 var(--lime),
+      8px 8px 0 4px var(--cream);
+  }
+  .big-btn.secondary:active {
+    box-shadow:
+      2px 2px 0 var(--lime),
+      2px 2px 0 4px var(--cream);
+  }
+
+  .btn-row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+  /* VISUALIZER */
+  .viz {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: 10px;
+    height: 140px;
+    margin: 12px 0;
+  }
+
+  .bar {
+    width: 22px;
+    background: var(--cyan);
+    border-radius: 4px 4px 0 0;
+    height: 20px;
+    transition: height 0.08s ease, background 0.2s ease;
+    box-shadow: 0 0 12px currentColor;
+  }
+
+  .bar.active { background: var(--pink); height: 100px; }
+
+  /* COUNTDOWN */
+  .countdown {
+    font-family: 'Bungee', sans-serif;
+    font-size: 140px;
+    color: var(--lime);
+    line-height: 1;
+    text-shadow:
+      4px 4px 0 var(--pink),
+      0 0 60px rgba(193, 255, 0, 0.5);
+    animation: pop 1s ease-out;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* RECORDING */
+  .rec-indicator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--pink);
+    color: var(--cream);
+    font-family: 'Bungee', sans-serif;
+    padding: 10px 22px;
+    border-radius: 100px;
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    box-shadow: 0 0 30px rgba(255, 0, 110, 0.6);
+  }
+
+  .rec-dot {
+    width: 14px;
+    height: 14px;
+    background: var(--cream);
+    border-radius: 50%;
+    animation: blink 0.8s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .wave {
+    width: 100%;
+    height: 100px;
+    margin: 8px 0;
+  }
+
+  /* RESULT */
+  .verdict {
+    font-family: 'Bungee', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    line-height: 1;
+    margin-top: 4px;
+    text-shadow: 3px 3px 0 var(--bg);
+  }
+
+  .score-bar {
+    width: 80%;
+    height: 22px;
+    background: var(--bg);
+    border: 3px solid var(--cream);
+    border-radius: 100px;
+    overflow: hidden;
+    position: relative;
+    margin: 14px 0 4px;
+  }
+
+  .score-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--orange), var(--lime));
+    width: 0%;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 20px currentColor;
+  }
+
+  .score-num {
+    font-family: 'Bungee', sans-serif;
+    font-size: 22px;
+    color: var(--cyan);
+  }
+
+  .roast {
+    font-size: 15px;
+    max-width: 480px;
+    line-height: 1.5;
+    color: var(--cream);
+    opacity: 0.95;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* difficulty selector */
+  .diff-row { display: flex; gap: 10px; margin-top: 8px; }
+
+  .diff-pill {
+    background: transparent;
+    color: var(--cream);
+    border: 2px solid var(--cream);
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .diff-pill:hover { background: rgba(255, 255, 255, 0.08); }
+
+  .diff-pill.selected {
+    background: var(--lime);
+    color: var(--bg);
+    border-color: var(--lime);
+    box-shadow: 0 0 20px rgba(193, 255, 0, 0.5);
+  }
+
+  .footer-note {
+    margin-top: 18px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: rgba(255, 244, 224, 0.4);
+    text-align: center;
+  }
+
+  .err {
+    background: var(--orange);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>HUM<br>THAT BEAT</h1>
+    <div class="tagline">★ a vocal challenge ★</div>
+  </div>
+
+  <div class="stage">
+
+    <!-- START SCREEN -->
+    <div class="screen active" id="screen-start">
+      <div class="screen-title">READY TO HUM?</div>
+      <div class="screen-sub">listen → repeat → get judged</div>
+      <div class="diff-row">
+        <button class="diff-pill selected" data-diff="easy">Easy</button>
+        <button class="diff-pill" data-diff="medium">Medium</button>
+        <button class="diff-pill" data-diff="hard">HARD</button>
+      </div>
+      <button class="big-btn" id="btn-start">DROP THE BEAT</button>
+      <div id="err-box"></div>
+    </div>
+
+    <!-- LISTEN SCREEN -->
+    <div class="screen" id="screen-listen">
+      <div class="screen-title">🎧 LISTEN UP</div>
+      <div class="viz" id="viz"></div>
+      <div class="screen-sub">memorize the melody...</div>
+    </div>
+
+    <!-- COUNTDOWN SCREEN -->
+    <div class="screen" id="screen-countdown">
+      <div class="countdown" id="countdown">3</div>
+      <div class="screen-sub">your turn in...</div>
+    </div>
+
+    <!-- RECORDING SCREEN -->
+    <div class="screen" id="screen-record">
+      <div class="rec-indicator"><div class="rec-dot"></div> HUMMING NOW</div>
+      <canvas class="wave" id="wave"></canvas>
+      <div class="screen-sub">hum it loud, hum it proud</div>
+    </div>
+
+    <!-- ANALYZING SCREEN -->
+    <div class="screen" id="screen-analyze">
+      <div class="screen-title">🤖 JUDGING...</div>
+      <div class="screen-sub" id="analyze-sub">consulting the beat gods</div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div class="screen" id="screen-result">
+      <div class="verdict" id="verdict">MAESTRO</div>
+      <div class="score-bar"><div class="score-fill" id="score-fill"></div></div>
+      <div class="score-num" id="score-num">0%</div>
+      <div class="roast" id="roast">a sound emerged from your face</div>
+      <div class="btn-row">
+        <button class="big-btn secondary" id="btn-replay">PLAY BEAT AGAIN</button>
+        <button class="big-btn" id="btn-next">NEW BEAT</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">microphone access required • turn it up 🔊</div>
+</div>
+
+<script>
+  // =====================================================================
+  //  STATE
+  // =====================================================================
+  const state = {
+    difficulty: 'easy',
+    currentBeat: null,
+    audioCtx: null,
+    micStream: null,
+    micAnalyser: null,
+    recordedSamples: [],
+    sampleRate: 44100,
+    isAnalyzing: false,
+  };
+
+  // =====================================================================
+  //  BEAT LIBRARY (semitone offsets from base + relative durations in beats)
+  // =====================================================================
+  // Each beat has 'notes' (semitone steps from a tonic) and 'durs' (beats per note)
+  const BEATS = {
+    easy: [
+      { notes: [0, 4, 7],            durs: [0.5, 0.5, 1.0] },     // C E G
+      { notes: [0, 0, 7],            durs: [0.5, 0.5, 1.0] },     // C C G
+      { notes: [7, 4, 0],            durs: [0.5, 0.5, 1.0] },     // G E C
+      { notes: [0, 5, 0],            durs: [0.5, 0.5, 1.0] },     // C F C
+      { notes: [0, 4, 4, 0],         durs: [0.5, 0.5, 0.5, 0.5] },// C E E C
+    ],
+    medium: [
+      { notes: [0, 2, 4, 5],         durs: [0.4, 0.4, 0.4, 0.6] },
+      { notes: [0, 4, 7, 4, 0],      durs: [0.4, 0.4, 0.6, 0.4, 0.6] },
+      { notes: [7, 5, 4, 2, 0],      durs: [0.4, 0.4, 0.4, 0.4, 0.6] },
+      { notes: [0, 7, 4, 9],         durs: [0.4, 0.4, 0.4, 0.8] },
+      { notes: [0, 2, 4, 2, 0],      durs: [0.4, 0.4, 0.4, 0.4, 0.4] },
+    ],
+    hard: [
+      { notes: [0, 3, 7, 5, 2],          durs: [0.3, 0.3, 0.4, 0.4, 0.6] },
+      { notes: [0, 7, 4, 9, 5, 0],       durs: [0.3, 0.3, 0.3, 0.3, 0.4, 0.6] },
+      { notes: [0, 2, 4, 7, 4, 2, 0],    durs: [0.3, 0.3, 0.3, 0.4, 0.3, 0.3, 0.5] },
+      { notes: [0, 5, 3, 8, 5, 2],       durs: [0.3, 0.4, 0.3, 0.4, 0.3, 0.5] },
+      { notes: [7, 9, 5, 7, 4, 0],       durs: [0.3, 0.3, 0.4, 0.3, 0.4, 0.5] },
+    ]
+  };
+
+  // tempo (BPM) per difficulty
+  const TEMPO = { easy: 90, medium: 100, hard: 110 };
+
+  // =====================================================================
+  //  ROAST LIBRARY — fun, light commentary based on score
+  // =====================================================================
+  const VERDICTS = {
+    god: { label: "🎤 LEGEND",      color: "var(--lime)" },
+    great: { label: "🔥 NAILED IT",  color: "var(--cyan)" },
+    good: { label: "✨ GOT THE VIBE",color: "var(--pink)" },
+    mid: { label: "🎨 CREATIVE",     color: "var(--orange)" },
+    bad: { label: "🤔 INTERPRETIVE", color: "var(--orange)" },
+    chaos: { label: "🎭 AVANT-GARDE", color: "var(--pink)" },
+  };
+
+  const ROASTS = {
+    god: [
+      "Mariah Carey just felt a chill down her spine.",
+      "Mozart looked up from his grave, nodded, went back to sleep.",
+      "If your shower could clap, it would.",
+      "Honestly, suspicious. Are you a robot?",
+    ],
+    great: [
+      "You were CLOSE close. The melody felt seen.",
+      "A few notes were like 'who invited you?' but you committed.",
+      "The beat called. It approves.",
+      "Solid hum. Solid pitch. Solid effort. Solid.",
+    ],
+    good: [
+      "You captured the spirit, if not the letter.",
+      "It was giving the right energy. Not the right notes, but the energy.",
+      "Like a cover band that means well.",
+      "Recognizable! Like a sneeze in a crowd.",
+    ],
+    mid: [
+      "That was a brave choice. Wrong, but brave.",
+      "You took the melody to therapy and it came back different.",
+      "The original song doesn't know her anymore.",
+      "Bold reimagining. Not what we asked for, but bold.",
+    ],
+    bad: [
+      "You hummed... A melody. Possibly. There were sounds.",
+      "The beat would like to remain anonymous from this collab.",
+      "I think you invented a new genre. Unclear if it's good.",
+      "We are now in your universe. The original beat is gone.",
+    ],
+    chaos: [
+      "That was less 'humming a beat' and more 'summoning something.'",
+      "I'm calling an exorcist. Just to be safe.",
+      "10/10 on commitment, 0/10 on accuracy, infinity/10 on chaos.",
+      "I've heard things tonight that I can never unhear.",
+    ]
+  };
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // =====================================================================
+  //  AUDIO HELPERS
+  // =====================================================================
+  function ensureAudioCtx() {
+    if (!state.audioCtx) {
+      state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      state.sampleRate = state.audioCtx.sampleRate;
+    }
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    return state.audioCtx;
+  }
+
+  // semitone to frequency, base C4=261.63
+  const BASE_FREQ = 261.63; // C4
+  function semitoneToFreq(semitone) {
+    return BASE_FREQ * Math.pow(2, semitone / 12);
+  }
+
+  // Play a sequence of notes; returns Promise that resolves when done.
+  function playBeat(beat, tempo, onNote) {
+    const ctx = ensureAudioCtx();
+    const beatSec = 60 / tempo;
+    let t = ctx.currentTime + 0.1;
+
+    // Master gain
+    const master = ctx.createGain();
+    master.gain.value = 0.3;
+    master.connect(ctx.destination);
+
+    // gentle filter for warmer tone
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.value = 2200;
+    filt.connect(master);
+
+    return new Promise(resolve => {
+      let totalDuration = 0;
+      beat.notes.forEach((semi, i) => {
+        const dur = beat.durs[i] * beatSec;
+        const freq = semitoneToFreq(semi);
+
+        // Synth: triangle wave + slight detune square layer
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc1.frequency.value = freq;
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'square';
+        osc2.frequency.value = freq;
+        osc2.detune.value = 6;
+
+        const noteGain = ctx.createGain();
+        noteGain.gain.setValueAtTime(0, t);
+        noteGain.gain.linearRampToValueAtTime(0.6, t + 0.02);
+        noteGain.gain.exponentialRampToValueAtTime(0.4, t + dur * 0.6);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, t + dur - 0.02);
+
+        const sub = ctx.createGain();
+        sub.gain.value = 0.25;
+
+        osc1.connect(noteGain);
+        osc2.connect(sub);
+        sub.connect(noteGain);
+        noteGain.connect(filt);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + dur);
+        osc2.stop(t + dur);
+
+        // schedule visual callback
+        const noteIndex = i;
+        const startMs = (t - ctx.currentTime) * 1000;
+        const durMs = dur * 1000;
+        setTimeout(() => onNote && onNote(noteIndex, beat.notes.length, durMs), startMs);
+
+        t += dur;
+        totalDuration += dur;
+      });
+
+      setTimeout(() => resolve(), totalDuration * 1000 + 200);
+    });
+  }
+
+  // =====================================================================
+  //  MICROPHONE + RECORDING
+  // =====================================================================
+  async function getMic() {
+    if (state.micStream) return state.micStream;
+    try {
+      state.micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        }
+      });
+      return state.micStream;
+    } catch (e) {
+      throw new Error("Mic access denied — please allow microphone to play!");
+    }
+  }
+
+  // record raw samples for given duration, return Float32Array
+  function recordSamples(durationMs) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const ctx = ensureAudioCtx();
+        const stream = await getMic();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        state.micAnalyser = analyser;
+        source.connect(analyser);
+
+        // Use ScriptProcessor for raw sample capture (still widely supported)
+        const proc = ctx.createScriptProcessor(2048, 1, 1);
+        const collected = [];
+        proc.onaudioprocess = (e) => {
+          const ch = e.inputBuffer.getChannelData(0);
+          collected.push(new Float32Array(ch));
+        };
+        source.connect(proc);
+        proc.connect(ctx.destination);
+
+        // mute output by zeroing through a gain
+        // (script processor needs a destination connection but we don't want feedback)
+        // — actually disconnect from destination, route through silent gain instead
+        proc.disconnect();
+        const silent = ctx.createGain();
+        silent.gain.value = 0;
+        proc.connect(silent);
+        silent.connect(ctx.destination);
+
+        setTimeout(() => {
+          proc.disconnect();
+          source.disconnect(proc);
+          // Concat all samples
+          let total = 0;
+          collected.forEach(c => total += c.length);
+          const merged = new Float32Array(total);
+          let off = 0;
+          collected.forEach(c => { merged.set(c, off); off += c.length; });
+          resolve(merged);
+        }, durationMs);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  // =====================================================================
+  //  PITCH DETECTION (autocorrelation)
+  // =====================================================================
+  function detectPitch(buffer, sampleRate) {
+    const SIZE = buffer.length;
+    let rms = 0;
+    for (let i = 0; i < SIZE; i++) rms += buffer[i] * buffer[i];
+    rms = Math.sqrt(rms / SIZE);
+    if (rms < 0.01) return -1; // silence
+
+    // trim leading/trailing zeros via threshold
+    let r1 = 0, r2 = SIZE - 1, thr = 0.05;
+    for (let i = 0; i < SIZE / 2; i++) {
+      if (Math.abs(buffer[i]) < thr) { r1 = i; break; }
+    }
+    for (let i = 1; i < SIZE / 2; i++) {
+      if (Math.abs(buffer[SIZE - i]) < thr) { r2 = SIZE - i; break; }
+    }
+    const buf = buffer.slice(r1, r2);
+    const newSize = buf.length;
+    if (newSize < 256) return -1;
+
+    const c = new Array(newSize).fill(0);
+    for (let i = 0; i < newSize; i++) {
+      for (let j = 0; j < newSize - i; j++) {
+        c[i] = c[i] + buf[j] * buf[j + i];
+      }
+    }
+    let d = 0;
+    while (d < newSize - 1 && c[d] > c[d + 1]) d++;
+    let maxval = -1, maxpos = -1;
+    for (let i = d; i < newSize; i++) {
+      if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+    }
+    let T0 = maxpos;
+    if (T0 <= 0) return -1;
+    // parabolic interpolation
+    const x1 = c[T0 - 1] || 0, x2 = c[T0], x3 = c[T0 + 1] || 0;
+    const a = (x1 + x3 - 2 * x2) / 2;
+    const b = (x3 - x1) / 2;
+    if (a) T0 = T0 - b / (2 * a);
+    const freq = sampleRate / T0;
+    if (freq < 60 || freq > 1500) return -1; // out of human hum range
+    return freq;
+  }
+
+  // process a long buffer in chunks, get pitch sequence over time
+  function pitchTrack(buffer, sampleRate, hopMs = 50, winMs = 100) {
+    const hop = Math.floor(sampleRate * hopMs / 1000);
+    const win = Math.floor(sampleRate * winMs / 1000);
+    const out = [];
+    for (let i = 0; i + win < buffer.length; i += hop) {
+      const slice = buffer.slice(i, i + win);
+      const f = detectPitch(slice, sampleRate);
+      // measure RMS of slice for voicing
+      let rms = 0;
+      for (let j = 0; j < slice.length; j++) rms += slice[j] * slice[j];
+      rms = Math.sqrt(rms / slice.length);
+      out.push({ t: i / sampleRate, freq: f, rms });
+    }
+    return out;
+  }
+
+  // smooth pitch track and segment into "notes" by stable pitch + voicing
+  function segmentNotes(track) {
+    // Voicing threshold from track stats
+    const rmsVals = track.map(t => t.rms).filter(r => r > 0).sort((a, b) => a - b);
+    const rmsMedian = rmsVals[Math.floor(rmsVals.length * 0.5)] || 0.01;
+    const voiceThr = Math.max(0.015, rmsMedian * 0.5);
+
+    // convert to semitones (log scale) where voiced
+    const samples = track.map(t => ({
+      t: t.t,
+      voiced: t.freq > 0 && t.rms > voiceThr,
+      semi: t.freq > 0 ? 12 * Math.log2(t.freq / BASE_FREQ) : null,
+      rms: t.rms,
+    }));
+
+    // smooth semitones with median over 3
+    for (let i = 1; i < samples.length - 1; i++) {
+      if (!samples[i].voiced) continue;
+      const arr = [samples[i - 1].semi, samples[i].semi, samples[i + 1].semi].filter(s => s !== null);
+      if (arr.length) {
+        arr.sort((a, b) => a - b);
+        samples[i].semi = arr[Math.floor(arr.length / 2)];
+      }
+    }
+
+    // group into notes: contiguous voiced frames whose semi stays within ~1.2 semitones of running mean
+    const notes = [];
+    let cur = null;
+    const breakSemi = 1.5;
+    for (const s of samples) {
+      if (!s.voiced) {
+        if (cur && (s.t - cur.endT) > 0.06) { notes.push(cur); cur = null; }
+        continue;
+      }
+      if (!cur) {
+        cur = { startT: s.t, endT: s.t, semis: [s.semi] };
+      } else if (Math.abs(s.semi - (cur.semis.reduce((a, b) => a + b, 0) / cur.semis.length)) > breakSemi) {
+        notes.push(cur);
+        cur = { startT: s.t, endT: s.t, semis: [s.semi] };
+      } else {
+        cur.endT = s.t;
+        cur.semis.push(s.semi);
+      }
+    }
+    if (cur) notes.push(cur);
+
+    // return notes with median semitone and duration
+    return notes
+      .filter(n => (n.endT - n.startT) > 0.08) // ignore blips
+      .map(n => {
+        const sorted = [...n.semis].sort((a, b) => a - b);
+        return {
+          semi: sorted[Math.floor(sorted.length / 2)],
+          dur: n.endT - n.startT,
+          startT: n.startT,
+        };
+      });
+  }
+
+  // =====================================================================
+  //  SCORING — compare user notes to target beat
+  // =====================================================================
+  function scoreHum(userNotes, beat) {
+    // Reasons we might fail
+    if (userNotes.length === 0) {
+      return { score: 0, breakdown: { silence: true } };
+    }
+
+    // Convert both to relative pitch contours (intervals between consecutive notes)
+    const targetNotes = beat.notes;
+    const targetIntervals = [];
+    for (let i = 1; i < targetNotes.length; i++) {
+      targetIntervals.push(targetNotes[i] - targetNotes[i - 1]);
+    }
+
+    // Normalize user notes: shift so first note = 0 reference
+    const userSemisRaw = userNotes.map(n => n.semi);
+    const userIntervals = [];
+    for (let i = 1; i < userSemisRaw.length; i++) {
+      userIntervals.push(userSemisRaw[i] - userSemisRaw[i - 1]);
+    }
+
+    // === Score components ===
+
+    // 1. Did they make sound? (effort)
+    const effortScore = Math.min(100, userNotes.length / Math.max(1, targetNotes.length) * 100);
+
+    // 2. Note count proximity
+    const countDiff = Math.abs(userNotes.length - targetNotes.length);
+    const countScore = Math.max(0, 100 - countDiff * 15);
+
+    // 3. Direction match (best alignment over min length)
+    const minLen = Math.min(userIntervals.length, targetIntervals.length);
+    let dirHits = 0;
+    for (let i = 0; i < minLen; i++) {
+      const td = Math.sign(targetIntervals[i]);
+      const ud = Math.sign(userIntervals[i]);
+      if (td === ud) dirHits += 1;
+      else if (Math.abs(td - ud) === 1) dirHits += 0.4; // close
+    }
+    const dirScore = minLen > 0 ? (dirHits / minLen) * 100 : 0;
+
+    // 4. Interval magnitude proximity
+    let intvAcc = 0;
+    let intvCount = 0;
+    for (let i = 0; i < minLen; i++) {
+      const diff = Math.abs(targetIntervals[i] - userIntervals[i]);
+      // forgiving curve: 0 diff = 100, 6+ semitones off = 0
+      const sub = Math.max(0, 100 - diff * 16);
+      intvAcc += sub;
+      intvCount++;
+    }
+    const intvScore = intvCount > 0 ? intvAcc / intvCount : 0;
+
+    // 5. Chaos bonus — if everything is wildly off but lots of notes, give a tiny chaos floor
+    const totalSound = userNotes.reduce((a, n) => a + n.dur, 0);
+    const chaosFloor = Math.min(15, totalSound * 8);
+
+    // Weighted final
+    const final = Math.round(
+      effortScore * 0.10 +
+      countScore  * 0.20 +
+      dirScore    * 0.40 +
+      intvScore   * 0.30
+    );
+
+    const score = Math.max(chaosFloor, Math.min(100, final));
+
+    return {
+      score: Math.round(score),
+      breakdown: {
+        effort: Math.round(effortScore),
+        count: Math.round(countScore),
+        direction: Math.round(dirScore),
+        interval: Math.round(intvScore),
+        userNoteCount: userNotes.length,
+        targetNoteCount: targetNotes.length,
+      }
+    };
+  }
+
+  function verdictFor(score) {
+    if (score >= 88) return { v: VERDICTS.god,    bucket: 'god' };
+    if (score >= 72) return { v: VERDICTS.great,  bucket: 'great' };
+    if (score >= 55) return { v: VERDICTS.good,   bucket: 'good' };
+    if (score >= 38) return { v: VERDICTS.mid,    bucket: 'mid' };
+    if (score >= 18) return { v: VERDICTS.bad,    bucket: 'bad' };
+    return { v: VERDICTS.chaos, bucket: 'chaos' };
+  }
+
+  // =====================================================================
+  //  UI HELPERS
+  // =====================================================================
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function buildViz(noteCount) {
+    const viz = document.getElementById('viz');
+    viz.innerHTML = '';
+    for (let i = 0; i < noteCount; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.color = ['var(--cyan)','var(--pink)','var(--lime)','var(--orange)'][i % 4];
+      viz.appendChild(bar);
+    }
+  }
+
+  function lightVizBar(idx, semi) {
+    const bars = document.querySelectorAll('.viz .bar');
+    bars.forEach(b => b.classList.remove('active'));
+    if (bars[idx]) {
+      bars[idx].classList.add('active');
+      // height proportional to pitch (higher note = taller bar)
+      const h = 40 + Math.max(0, Math.min(120, semi * 7 + 60));
+      bars[idx].style.height = h + 'px';
+    }
+  }
+
+  function drawWaveLoop() {
+    const cv = document.getElementById('wave');
+    const ctx = cv.getContext('2d');
+    cv.width = cv.clientWidth * 2;
+    cv.height = cv.clientHeight * 2;
+    const an = state.micAnalyser;
+    let stop = false;
+    function loop() {
+      if (stop) return;
+      requestAnimationFrame(loop);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!an) return;
+      const data = new Uint8Array(an.fftSize);
+      an.getByteTimeDomainData(data);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#3ee5fc';
+      ctx.shadowColor = '#3ee5fc';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      const slice = cv.width / data.length;
+      let x = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = data[i] / 128.0;
+        const y = (v * cv.height) / 2;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        x += slice;
+      }
+      ctx.stroke();
+    }
+    loop();
+    return () => { stop = true; };
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('err-box');
+    box.innerHTML = `<div class="err">${msg}</div>`;
+  }
+
+  // =====================================================================
+  //  MAIN GAME FLOW
+  // =====================================================================
+  async function runRound(useExisting = false) {
+    document.getElementById('err-box').innerHTML = '';
+
+    // 1. pick beat
+    if (!useExisting || !state.currentBeat) {
+      const pool = BEATS[state.difficulty];
+      state.currentBeat = pool[Math.floor(Math.random() * pool.length)];
+    }
+    const beat = state.currentBeat;
+
+    // 2. listen screen + visualizer
+    showScreen('screen-listen');
+    buildViz(beat.notes.length);
+
+    try {
+      ensureAudioCtx();
+      // pre-warm mic permission early so it's ready
+      try { await getMic(); } catch (e) {
+        showScreen('screen-start');
+        showError(e.message);
+        return;
+      }
+
+      await playBeat(beat, TEMPO[state.difficulty], (i, total, durMs) => {
+        lightVizBar(i, beat.notes[i]);
+      });
+
+      // 3. countdown
+      showScreen('screen-countdown');
+      const cd = document.getElementById('countdown');
+      for (const n of [3, 2, 1]) {
+        cd.textContent = n;
+        cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = '';
+        await sleep(700);
+      }
+
+      // 4. record
+      showScreen('screen-record');
+      const stopWave = drawWaveLoop();
+      // record duration based on beat length + slack
+      const beatSec = 60 / TEMPO[state.difficulty];
+      const totalBeats = beat.durs.reduce((a, b) => a + b, 0);
+      const recMs = Math.min(8000, Math.max(2500, totalBeats * beatSec * 1000 + 1500));
+      const samples = await recordSamples(recMs);
+      stopWave();
+
+      // 5. analyze
+      showScreen('screen-analyze');
+      const subs = ['consulting the beat gods','asking simon cowell','running it past quincy jones','spectral vibe analysis','calibrating the funk-o-meter'];
+      document.getElementById('analyze-sub').textContent = pick(subs);
+      await sleep(700);
+
+      const track = pitchTrack(samples, state.sampleRate);
+      const userNotes = segmentNotes(track);
+      const result = scoreHum(userNotes, beat);
+
+      // 6. show result
+      showResult(result);
+
+    } catch (err) {
+      console.error(err);
+      showScreen('screen-start');
+      showError(err.message || "Something went sideways. Try again?");
+    }
+  }
+
+  function showResult(result) {
+    showScreen('screen-result');
+    const { v, bucket } = verdictFor(result.score);
+    const verdEl = document.getElementById('verdict');
+    verdEl.textContent = v.label;
+    verdEl.style.color = v.color;
+    document.getElementById('roast').textContent = pick(ROASTS[bucket]);
+    // animate score fill + number
+    const fill = document.getElementById('score-fill');
+    const num = document.getElementById('score-num');
+    setTimeout(() => fill.style.width = result.score + '%', 50);
+    let n = 0;
+    const target = result.score;
+    const startTime = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - startTime) / 1200);
+      const eased = 1 - Math.pow(1 - t, 3);
+      n = Math.round(eased * target);
+      num.textContent = n + '%';
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // =====================================================================
+  //  EVENT WIRING
+  // =====================================================================
+  document.querySelectorAll('.diff-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.diff-pill').forEach(x => x.classList.remove('selected'));
+      p.classList.add('selected');
+      state.difficulty = p.dataset.diff;
+    });
+  });
+
+  document.getElementById('btn-start').addEventListener('click', () => runRound(false));
+
+  document.getElementById('btn-replay').addEventListener('click', () => runRound(true));
+  document.getElementById('btn-next').addEventListener('click', () => runRound(false));
+
+</script>
+</body>
+</html>
